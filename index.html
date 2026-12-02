@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>لعبة التعرف على الحيوانات المفترسة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+    background:radial-gradient(ellipse at 20% 10%,#1f4d2e 0%,#0d2a1a 45%,#06140d 100%);
+    color:#f5f5f0;
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+    user-select:none;
+  }
+  .bg-leaf{position:fixed;font-size:2.6rem;opacity:.12;pointer-events:none;animation:floatLeaf linear infinite;}
+  @keyframes floatLeaf{0%{transform:translateY(110vh) rotate(0deg)}100%{transform:translateY(-15vh) rotate(360deg)}}
+
+  #app{width:100%;max-width:560px;height:100vh;max-height:900px;padding:12px;position:relative;display:flex;flex-direction:column;}
+  .screen{display:none;flex:1;flex-direction:column;animation:fadeIn .4s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:22px;
+    backdrop-filter:blur(10px);
+    box-shadow:0 10px 40px rgba(0,0,0,.35);
+  }
+
+  /* ---------- Start ---------- */
+  #start{justify-content:center;align-items:center;text-align:center;gap:18px;padding:10px;}
+  .logo{font-size:5rem;line-height:1;animation:bounce 2.2s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5));}
+  @keyframes bounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.06)}}
+  h1{font-size:clamp(1.6rem,6vw,2.3rem);font-weight:900;background:linear-gradient(90deg,#ffd166,#ff8c42,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .sub{opacity:.85;font-size:1rem;max-width:420px;line-height:1.7;}
+  .howto{padding:14px 18px;font-size:.92rem;line-height:1.9;text-align:right;width:100%;max-width:440px;}
+  .howto b{color:#ffd166;}
+  .diff{display:flex;gap:8px;width:100%;max-width:440px;}
+  .diff button{flex:1;padding:10px 4px;border-radius:14px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;transition:.2s;}
+  .diff button.sel{border-color:#ffd166;background:rgba(255,209,102,.18);transform:scale(1.04);}
+  .diff small{display:block;font-weight:400;opacity:.7;font-size:.75rem;}
+  .btn-main{
+    width:100%;max-width:440px;padding:16px;border:none;border-radius:18px;
+    background:linear-gradient(135deg,#ff8c42,#ff5e3a);color:#fff;
+    font-family:inherit;font-size:1.3rem;font-weight:900;cursor:pointer;
+    box-shadow:0 8px 24px rgba(255,94,58,.4);transition:transform .15s,box-shadow .15s;
+  }
+  .btn-main:active{transform:scale(.97);}
+  .best{font-size:.9rem;opacity:.75;}
+
+  /* ---------- Game ---------- */
+  #game{gap:10px;}
+  .hud{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;}
+  .hud .box{display:flex;flex-direction:column;align-items:center;min-width:64px;}
+  .hud .lbl{font-size:.7rem;opacity:.7;}
+  .hud .val{font-size:1.25rem;font-weight:900;color:#ffd166;transition:transform .2s;}
+  .hud .val.pop{transform:scale(1.35);}
+  .lives{font-size:1.2rem;letter-spacing:2px;}
+  .streak{color:#7bed9f !important;}
+
+  .timer{height:12px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;}
+  .timer .fill{height:100%;width:100%;background:linear-gradient(90deg,#7bed9f,#2ed573);border-radius:8px;transition:background .3s;}
+  .timer .fill.warn{background:linear-gradient(90deg,#ff6b6b,#ee5253);}
+
+  .qtext{text-align:center;font-size:clamp(1.05rem,4.5vw,1.35rem);font-weight:700;padding:6px;min-height:2.4em;}
+
+  #stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:160px;}
+  .single{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 40px;animation:popIn .4s cubic-bezier(.34,1.56,.64,1);}
+  .single .emo{font-size:clamp(5rem,26vw,8rem);line-height:1.15;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5));}
+  .single .nm{font-size:1.4rem;font-weight:900;}
+  @keyframes popIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;}
+  .tile{
+    padding:14px 8px;border-radius:18px;border:2px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.07);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-family:inherit;color:#fff;transition:transform .15s,background .2s,border-color .2s;
+    animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .tile:nth-child(2){animation-delay:.06s}.tile:nth-child(3){animation-delay:.12s}.tile:nth-child(4){animation-delay:.18s}
+  .tile .emo{font-size:clamp(2.8rem,13vw,4rem);line-height:1.2;}
+  .tile .nm{font-size:1rem;font-weight:700;}
+  .tile:hover{background:rgba(255,255,255,.14);}
+  .tile:active{transform:scale(.95);}
+  .tile.ok{background:rgba(46,213,115,.35);border-color:#2ed573;}
+  .tile.bad{background:rgba(255,71,87,.35);border-color:#ff4757;animation:shake .4s;}
+  .tile.dim{opacity:.4;}
+
+  .answers{display:flex;gap:12px;}
+  .answers button{
+    flex:1;padding:18px 8px;border-radius:18px;border:none;cursor:pointer;
+    font-family:inherit;font-size:1.25rem;font-weight:900;color:#fff;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    transition:transform .15s,filter .2s;box-shadow:0 6px 18px rgba(0,0,0,.3);
+  }
+  .answers button span{font-size:1.9rem;}
+  .answers button:active{transform:scale(.95);}
+  .btn-pred{background:linear-gradient(135deg,#ff5e3a,#c0392b);}
+  .btn-herb{background:linear-gradient(135deg,#2ed573,#1e8449);}
+  .answers button.ok{filter:brightness(1.25);transform:scale(1.03);}
+  .answers button.bad{animation:shake .4s;filter:saturate(.3);}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+  /* feedback */
+  #feedback{
+    position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(4,14,9,.72);backdrop-filter:blur(4px);border-radius:22px;z-index:10;padding:16px;
+  }
+  #feedback.show{display:flex;animation:fadeIn .25s;}
+  .fb-card{padding:22px 20px;text-align:center;width:100%;max-width:400px;animation:popIn .35s cubic-bezier(.34,1.56,.64,1);}
+  .fb-icon{font-size:3.4rem;line-height:1;}
+  .fb-title{font-size:1.5rem;font-weight:900;margin:6px 0;}
+  .fb-title.good{color:#7bed9f}.fb-title.badc{color:#ff6b6b}
+  .fb-animal{font-size:1.05rem;margin-bottom:6px;}
+  .fb-fact{font-size:.95rem;line-height:1.7;opacity:.9;padding:10px;background:rgba(255,255,255,.06);border-radius:12px;}
+  .fb-pts{color:#ffd166;font-weight:900;font-size:1.2rem;margin-top:6px;}
+  .btn-next{margin-top:12px;padding:10px 26px;border-radius:12px;border:none;background:#ffd166;color:#1a1a1a;font-family:inherit;font-weight:900;font-size:1rem;cursor:pointer;}
+
+  /* score float */
+  .float{position:absolute;font-weight:900;font-size:1.6rem;color:#ffd166;pointer-events:none;animation:floatUp 1s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,.6);z-index:5;}
+  @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-80px)}}
+  .particle{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;animation:burst .8s ease-out forwards;z-index:5;}
+  @keyframes burst{from{opacity:1;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0);}}
+
+  /* ---------- Game over ---------- */
+  #over{justify-content:center;align-items:center;text-align:center;gap:14px;padding:10px;}
+  .over-icon{font-size:4.5rem;line-height:1;}
+  .final{font-size:3rem;font-weight:900;color:#ffd166;line-height:1;}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;}
+  .stat{padding:12px;text-align:center;}
+  .stat .v{font-size:1.4rem;font-weight:900;color:#7bed9f;}
+  .stat .l{font-size:.8rem;opacity:.7;}
+  .newbest{color:#ffd166;font-weight:900;animation:bounce 1s infinite;}
+  .rank{font-size:1.1rem;font-weight:700;padding:8px 18px;border-radius:12px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.4);}
+  .btn-sec{width:100%;max-width:440px;padding:12px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-family:inherit;font-weight:700;font-size:1rem;cursor:pointer;}
+
+  @media (max-height:640px){
+    .logo{font-size:3.4rem}.howto{display:none}.single .emo{font-size:5rem}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Start Screen -->
+  <section id="start" class="screen active">
+    <div class="logo">🦁🌿🦌</div>
+    <h1>لعبة التعرف على الحيوانات المفترسة</h1>
+    <p class="sub">اختبر معرفتك بعالم الحيوان! هل تستطيع التمييز بين الصيّاد والفريسة قبل انتهاء الوقت؟</p>
+    <div class="card howto">
+      <b>كيف تلعب؟</b><br>
+      🥩 سيظهر حيوان: قرّر هل هو <b>مفترس</b> أم <b>غير مفترس</b>.<br>
+      🔍 أحياناً ستختار المفترس (أو الأليف) من بين 4 حيوانات.<br>
+      ⚡ أجب بسرعة لتحصل على نقاط إضافية، وحافظ على السلسلة لمضاعفة النقاط.<br>
+      ❤️ لديك 3 قلوب فقط... بالتوفيق!
+    </div>
+    <div class="diff" id="diff">
+      <button data-d="0" class="sel">🐢 سهل<small>8 ثوانٍ</small></button>
+      <button data-d="1">🐆 متوسط<small>5 ثوانٍ</small></button>
+      <button data-d="2">🦅 صعب<small>3.5 ثوانٍ</small></button>
+    </div>
+    <button class="btn-main" id="btnStart">ابدأ اللعب 🎮</button>
+    <div class="best" id="bestStart"></div>
+  </section>
+
+  <!-- Game Screen -->
+  <section id="game" class="screen">
+    <div class="card hud">
+      <div class="box"><span class="lbl">النقاط</span><span class="val" id="score">0</span></div>
+      <div class="box"><span class="lbl">القلوب</span><span class="lives" id="lives">❤️❤️❤️</span></div>
+      <div class="box"><span class="lbl">السلسلة</span><span class="val streak" id="streak">×1.0</span></div>
+      <div class="box"><span class="lbl">السؤال</span><span class="val" id="qnum">1</span></div>
+    </div>
+    <div class="timer"><div class="fill" id="timerFill"></div></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="stage"></div>
+    <div class="answers" id="answers">
+      <button class="btn-pred" id="ansPred"><span>🥩</span>مفترس</button>
+      <button class="btn-herb" id="ansHerb"><span>🌿</span>غير مفترس</button>
+    </div>
+    <div id="feedback">
+      <div class="card fb-card">
+        <div class="fb-icon" id="fbIcon"></div>
+        <div class="fb-title" id="fbTitle"></div>
+        <div class="fb-animal" id="fbAnimal"></div>
+        <div class="fb-fact" id="fbFact"></div>
+        <div class="fb-pts" id="fbPts"></div>
+        <button class="btn-next" id="btnNext">التالي ←</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section id="over" class="screen">
+    <div class="over-icon" id="overIcon">🏆</div>
+    <h1>انتهت اللعبة!</h1>
+    <div class="final" id="finalScore">0</div>
+    <div id="newBest" class="newbest" style="display:none">🎉 رقم قياسي جديد!</div>
+    <div class="rank" id="rank"></div>
+    <div class="stats">
+      <div class="card stat"><div class="v" id="stCorrect">0</div><div class="l">إجابات صحيحة</div></div>
+      <div class="card stat"><div class="v" id="stAcc">0%</div><div class="l">الدقة</div></div>
+      <div class="card stat"><div class="v" id="stStreak">0</div><div class="l">أطول سلسلة</div></div>
+      <div class="card stat"><div class="v" id="stBest">0</div><div class="l">أفضل نتيجة</div></div>
+    </div>
+    <button class="btn-main" id="btnAgain">العب مرة أخرى 🔄</button>
+    <button class="btn-sec" id="btnMenu">القائمة الرئيسية</button>
+  </section>
+</div>
+
+<script>
+/* ---------------- Data ---------------- */
+const ANIMALS = [
+  // مفترسة
+  {e:'🦁',n:'الأسد',p:true,f:'الأسد يصطاد في مجموعات ويُلقَّب بملك الغابة.'},
+  {e:'🐯',n:'النمر',p:true,f:'النمر أكبر القطط البرية ويصطاد منفرداً في الليل.'},
+  {e:'🐺',n:'الذئب',p:true,f:'الذئاب تعيش وتصطاد في قطيع منظم بقيادة الذئب الألفا.'},
+  {e:'🦈',n:'القرش',p:true,f:'القرش يمتلك حاسة شم قوية جداً لاقتفاء أثر فرائسه في الماء.'},
+  {e:'🐊',n:'التمساح',p:true,f:'للتمساح أقوى عضة بين جميع الحيوانات الحية.'},
+  {e:'🦅',n:'النسر',p:true,f:'النسر يرى فريسته من مسافة كيلومترات وهو يحلّق في السماء.'},
+  {e:'🐆',n:'الفهد',p:true,f:'الفهد أسرع حيوان بري على وجه الأرض، تصل سرعته إلى 110 كم/س.'},
+  {e:'🦊',n:'الثعلب',p:true,f:'الثعلب يصطاد الأرانب والقوارض بمكر وذكاء كبيرين.'},
+  {e:'🐻',n:'الدب',p:true,f:'الدب يصطاد سمك السلمون بمخالبه القوية من الأنهار.'},
+  {e:'🐍',n:'الأفعى',p:true,f:'الأفعى تبتلع فريستها كاملة بعد شلّها بالسم أو الالتفاف حولها.'},
+  {e:'🦂',n:'العقرب',p:true,f:'العقرب يصطاد الحشرات ويشلّها بلسعته السامة.'},
+  {e:'🐙',n:'الأخطبوط',p:true,f:'الأخطبوط مفترس ذكي يصطاد السرطانات والأسماك بأذرعه الثمانية.'},
+  {e:'🦭',n:'الفقمة',p:true,f:'الفقمة تتغذى على الأسماك والحبار وتغوص بعمق للصيد.'},
+  {e:'🐬',n:'الدلفين',p:true,f:'الدلافين تصطاد الأسماك في مجموعات باستخدام تحديد الموقع بالصدى.'},
+  {e:'🦉',n:'البومة',p:true,f:'البومة صيّادة ليلية صامتة تصطاد الفئران بمخالبها الحادة.'},
+  {e:'🐸',n:'الضفدع',p:true,f:'الضفدع يلتقط الحشرات بلسانه اللاصق السريع.'},
+  {e:'🐱',n:'القط',p:true,f:'القط من أنجح المفترسات الصغيرة في العالم رغم أنه أليف.'},
+  {e:'🐧',n:'البطريق',p:true,f:'البطريق يغوص في المياه الباردة لاصطياد الأسماك والحبار.'},
+  {e:'🕷️',n:'العنكبوت',p:true,f:'العنكبوت ينسج شبكة لزجة لاصطياد الحشرات.'},
+  {e:'🦇',n:'الخفاش',p:true,f:'معظم الخفافيش تصطاد الحشرات ليلاً باستخدام الصدى.'},
+  // غير مفترسة
+  {e:'🐘',n:'الفيل',p:false,f:'الفيل يأكل حتى 150 كغ من النباتات يومياً.'},
+  {e:'🦒',n:'الزرافة',p:false,f:'الزرافة تتغذى على أوراق أشجار الأكاسيا العالية بلسانها الطويل.'},
+  {e:'🐮',n:'البقرة',p:false,f:'البقرة تمضي نحو 8 ساعات يومياً في مضغ العشب.'},
+  {e:'🐑',n:'الخروف',p:false,f:'الخروف حيوان عاشب يرعى في المروج الخضراء.'},
+  {e:'🐐',n:'العنزة',p:false,f:'العنزة تتسلق الصخور الشاهقة بحثاً عن الأعشاب.'},
+  {e:'🐴',n:'الحصان',p:false,f:'الحصان يتغذى على العشب والشعير والقش.'},
+  {e:'🦓',n:'الحمار الوحشي',p:false,f:'خطوط الحمار الوحشي تشتت انتباه المفترسات أثناء الهرب.'},
+  {e:'🐰',n:'الأرنب',p:false,f:'الأرنب يأكل الجزر والأعشاب ويهرب بسرعة من الخطر.'},
+  {e:'🐨',n:'الكوالا',p:false,f:'الكوالا يأكل أوراق الكينا فقط وينام نحو 20 ساعة يومياً.'},
+  {e:'🐼',n:'الباندا',p:false,f:'الباندا يقضي معظم يومه في أكل الخيزران.'},
+  {e:'🦛',n:'فرس النهر',p:false,f:'رغم خطورته الكبيرة، فرس النهر يتغذى على العشب فقط!'},
+  {e:'🦏',n:'وحيد القرن',p:false,f:'وحيد القرن عاشب ضخم يأكل الأعشاب والشجيرات.'},
+  {e:'🐪',n:'الجمل',p:false,f:'الجمل يأكل النباتات الشوكية في الصحراء دون أن يتأذى.'},
+  {e:'🦌',n:'الغزال',p:false,f:'الغزال يرعى العشب ويعتمد على سرعته للنجاة من المفترسات.'},
+  {e:'🐿️',n:'السنجاب',p:false,f:'السنجاب يخزّن الجوز والبذور لفصل الشتاء.'},
+  {e:'🐢',n:'السلحفاة',p:false,f:'سلحفاة اليابسة تأكل النباتات والفواكه وتعيش أكثر من 100 عام.'},
+  {e:'🦘',n:'الكنغر',p:false,f:'الكنغر عاشب يقفز مسافات طويلة بحثاً عن العشب.'},
+  {e:'🐹',n:'الهامستر',p:false,f:'الهامستر يخبئ الحبوب والبذور في خدّيه.'},
+  {e:'🦙',n:'اللاما',p:false,f:'اللاما ترعى الأعشاب في جبال الأنديز العالية.'},
+  {e:'🦋',n:'الفراشة',p:false,f:'الفراشة تتغذى على رحيق الأزهار.'},
+  {e:'🐌',n:'الحلزون',p:false,f:'الحلزون يأكل الأوراق والنباتات ببطء شديد.'},
+  {e:'🦥',n:'الكسلان',p:false,f:'الكسلان يأكل الأوراق ويتحرك ببطء شديد لتوفير الطاقة.'},
+  {e:'🦬',n:'البيسون',p:false,f:'البيسون يرعى الأعشاب في السهول الكبرى بأمريكا الشمالية.'},
+  {e:'🦫',n:'القندس',p:false,f:'القندس يأكل لحاء الأشجار ويبني السدود على الأنهار.'},
+  {e:'🐝',n:'النحلة',p:false,f:'النحلة تجمع الرحيق وحبوب اللقاح من الأزهار.'},
+];
+const PREDS = ANIMALS.filter(a=>a.p), HERBS = ANIMALS.filter(a=>!a.p);
+const TIME_BASE = [8,5,3.5];
+
+/* ---------------- Audio ---------------- */
+let actx=null;
+function ac(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(actx&&actx.state==='suspended')actx.resume(); return actx; }
+function beep(freq,dur,type='sine',vol=.2,when=0){
+  const c=ac(); if(!c)return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,c.currentTime+when);
+  g.gain.linearRampToValueAtTime(vol,c.currentTime+when+.01);
+  g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+when+dur);
+  o.connect(g);g.connect(c.destination);
+  o.start(c.currentTime+when);o.stop(c.currentTime+when+dur+.05);
+}
+const S={
+  click:()=>beep(520,.06,'square',.06),
+  correct:()=>{beep(660,.12,'sine',.18);beep(880,.22,'sine',.18,.12);},
+  wrong:()=>{beep(220,.3,'sawtooth',.16);beep(160,.4,'sawtooth',.16,.12);},
+  tick:()=>beep(1100,.04,'square',.05),
+  streak:()=>[523,659,784,1046].forEach((f,i)=>beep(f,.16,'sine',.14,i*.08)),
+  over:()=>[440,392,330,262,196].forEach((f,i)=>beep(f,.35,'triangle',.18,i*.22)),
+  start:()=>[392,523,659].forEach((f,i)=>beep(f,.15,'sine',.15,i*.1)),
+};
+
+/* ---------------- State ---------------- */
+const $=s=>document.querySelector(s);
+let diff=0, score=0, lives=3, streak=0, maxStreak=0, qIndex=0, correctCount=0;
+let timeLimit=8, remaining=8, timerId=null, lastTick=-1, answered=false, current=null, lastAnimal=null, nextTimeout=null;
+let best=parseInt(localStorage.getItem('predatorBest')||'0');
+$('#bestStart').textContent = best?`🏅 أفضل نتيجة: ${best}`:'';
+
+/* ---------------- Helpers ---------------- */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function pickN(arr,n,exclude){ const pool=shuffle(arr.filter(x=>x!==exclude)); return pool.slice(0,n); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('#'+id).classList.add('active'); }
+function multiplier(){ return 1+Math.min(streak,10)*0.1; }
+function updateHUD(){
+  $('#score').textContent=score;
+  $('#lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+  $('#streak').textContent='×'+multiplier().toFixed(1);
+  $('#qnum').textContent=qIndex;
+}
+function popEl(el){ el.classList.add('pop'); setTimeout(()=>el.classList.remove('pop'),200); }
+function floatScore(text){
+  const st=$('#stage'); const f=document.createElement('div'); f.className='float'; f.textContent=text;
+  f.style.left='50%'; f.style.top='30%'; f.style.transform='translateX(-50%)'; st.appendChild(f);
+  setTimeout(()=>f.remove(),1000);
+}
+function particles(){
+  const st=$('#stage'); const colors=['#ffd166','#7bed9f','#ff8c42','#70a1ff','#ff6b81'];
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div'); p.className='particle';
+    const ang=Math.random()*Math.PI*2, dist=60+Math.random()*90;
+    p.style.setProperty('--dx',Math.cos(ang)*dist+'px'); p.style.setProperty('--dy',Math.sin(ang)*dist+'px');
+    p.style.left='50%'; p.style.top='45%'; p.style.background=rnd(colors);
+    st.appendChild(p); setTimeout(()=>p.remove(),800);
+  }
+}
+
+/* ---------------- Game flow ---------------- */
+function startGame(){
+  S.start();
+  score=0;lives=3;streak=0;maxStreak=0;qIndex=0;correctCount=0;lastAnimal=null;
+  show('game'); updateHUD(); nextQuestion();
+}
+function nextQuestion(){
+  clearTimeout(nextTimeout); $('#feedback').classList.remove('show');
+  answered=false; qIndex++;
+  timeLimit = TIME_BASE[diff]*Math.max(0.55, 1-(qIndex-1)*0.015);
+  buildQuestion(); renderQuestion(); updateHUD(); startTimer();
+}
+function buildQuestion(){
+  let type;
+  const r=Math.random();
+  if(qIndex<=3) type=0; else type = r<0.5?0:(r<0.78?1:2);
+  if(type===0){
+    let a; do{a=rnd(ANIMALS);}while(a===lastAnimal);
+    lastAnimal=a; current={type:0,animal:a,answer:a.p};
+  }else if(type===1){
+    const target=rnd(PREDS.filter(a=>a!==lastAnimal)); const others=pickN(HERBS,3);
+    lastAnimal=target; current={type:1,target,options:shuffle([target,...others])};
+  }else{
+    const target=rnd(HERBS.filter(a=>a!==lastAnimal)); const others=pickN(PREDS,3);
+    lastAnimal=target; current={type:2,target,options:shuffle([target,...others])};
+  }
+}
+function renderQuestion(){
+  const st=$('#stage'); st.innerHTML='';
+  if(current.type===0){
+    $('#qtext').textContent='هل هذا الحيوان مفترس؟ 🤔';
+    st.innerHTML=`<div class="card single"><div class="emo">${current.animal.e}</div><div class="nm">${current.animal.n}</div></div>`;
+    $('#answers').style.display='flex';
+    ['#ansPred','#ansHerb'].forEach(s=>{const b=$(s);b.className=b.id==='ansPred'?'btn-pred':'btn-herb';b.disabled=false;});
+  }else{
+    $('#qtext').textContent = current.type===1 ? 'اختر الحيوان المفترس 🥩' : 'اختر الحيوان غير المفترس 🌿';
+    $('#answers').style.display='none';
+    const g=document.createElement('div'); g.className='grid';
+    current.options.forEach((a,i)=>{
+      const b=document.createElement('button'); b.className='tile'; b.dataset.i=i;
+      b.innerHTML=`<div class="emo">${a.e}</div><div class="nm">${a.n}</div>`;
+      b.addEventListener('click',()=>{ if(answered)return; S.click(); gridAnswer(a,b); });
+      g.appendChild(b);
+    });
+    st.appendChild(g);
+  }
+}
+function startTimer(){
+  stopTimer(); remaining=timeLimit; lastTick=-1;
+  const fill=$('#timerFill'); fill.style.width='100%'; fill.classList.remove('warn');
+  timerId=setInterval(()=>{
+    remaining-=0.05;
+    const pct=Math.max(0,remaining/timeLimit*100); fill.style.width=pct+'%';
+    if(remaining<=2){ fill.classList.add('warn'); const sec=Math.ceil(remaining); if(sec!==lastTick&&sec>0){lastTick=sec;S.tick();} }
+    if(remaining<=0){ stopTimer(); timeOut(); }
+  },50);
+}
+function stopTimer(){ clearInterval(timerId); timerId=null; }
+
+function boolAnswer(saidPredator){
+  if(answered)return; S.click();
+  const ok = saidPredator===current.answer;
+  const btnChosen = saidPredator?$('#ansPred'):$('#ansHerb');
+  const btnRight = current.answer?$('#ansPred'):$('#ansHerb');
+  btnChosen.classList.add(ok?'ok':'bad'); if(!ok) btnRight.classList.add('ok');
+  resolve(ok, current.animal, 100);
+}
+function gridAnswer(a,btn){
+  const ok = a===current.target;
+  btn.classList.add(ok?'ok':'bad');
+  document.querySelectorAll('.tile').forEach(t=>{ const o=current.options[t.dataset.i]; if(o===current.target)t.classList.add('ok'); else if(t!==btn)t.classList.add('dim'); });
+  resolve(ok, current.target, 150);
+}
+function timeOut(){
+  if(answered)return;
+  const a = current.type===0?current.animal:current.target;
+  if(current.type===0){ (current.answer?$('#ansPred'):$('#ansHerb')).classList.add('ok'); }
+  else document.querySelectorAll('.tile').forEach(t=>{ if(current.options[t.dataset.i]===current.target)t.classList.add('ok'); else t.classList.add('dim'); });
+  resolve(false, a, 0, true);
+}
+function resolve(ok, animal, base, timedOut=false){
+  answered=true; stopTimer();
+  let pts=0;
+  if(ok){
+    streak++; correctCount++; maxStreak=Math.max(maxStreak,streak);
+    const speedBonus=Math.round(Math.max(0,remaining/timeLimit)*100);
+    pts=Math.round((base+speedBonus)*multiplier());
+    score+=pts; popEl($('#score'));
+    floatScore('+'+pts); particles();
+    if(streak>0&&streak%5===0) S.streak(); else S.correct();
+  }else{
+    streak=0; lives--; S.wrong(); popEl($('#lives'));
+  }
+  updateHUD();
+  showFeedback(ok, animal, pts, timedOut);
+}
+function showFeedback(ok, animal, pts, timedOut){
+  $('#fbIcon').textContent = ok?'✅':(timedOut?'⏰':'❌');
+  const t=$('#fbTitle'); t.className='fb-title '+(ok?'good':'badc');
+  t.textContent = ok?rnd(['أحسنت!','ممتاز!','رائع!','صحيح!','عبقري!']):(timedOut?'انتهى الوقت!':'خطأ!');
+  $('#fbAnimal').innerHTML = `${animal.e} <b>${animal.n}</b> — ${animal.p?'<span style="color:#ff8c42">حيوان مفترس 🥩</span>':'<span style="color:#7bed9f">حيوان غير مفترس 🌿</span>'}`;
+  $('#fbFact').textContent = '💡 '+animal.f;
+  $('#fbPts').textContent = ok?`+${pts} نقطة  (×${multiplier().toFixed(1)})`:(lives>0?`باقي لديك ${lives} ${lives===1?'قلب':'قلوب'}`:'لم يبقَ لديك قلوب');
+  $('#btnNext').textContent = lives>0?'التالي ←':'عرض النتيجة 🏁';
+  $('#feedback').classList.add('show');
+  nextTimeout=setTimeout(proceed, lives>0?2600:1800);
+}
+function proceed(){
+  clearTimeout(nextTimeout);
+  if(lives<=0) gameOver(); else nextQuestion();
+}
+function gameOver(){
+  stopTimer(); S.over();
+  $('#feedback').classList.remove('show');
+  const isBest = score>best;
+  if(isBest){ best=score; localStorage.setItem('predatorBest',best); }
+  $('#finalScore').textContent=score;
+  $('#newBest').style.display=isBest&&score>0?'block':'none';
+  $('#stCorrect').textContent=correctCount;
+  $('#stAcc').textContent=(qIndex?Math.round(correctCount/qIndex*100):0)+'%';
+  $('#stStreak').textContent=maxStreak;
+  $('#stBest').textContent=best;
+  let rank,icon;
+  if(score>=4000){rank='🦁 ملك الغابة — خبير حيوانات!';icon='👑';}
+  else if(score>=2500){rank='🐆 صيّاد محترف';icon='🏆';}
+  else if(score>=1200){rank='🦊 مستكشف ذكي';icon='🥈';}
+  else if(score>=500){rank='🐰 مبتدئ واعد';icon='🥉';}
+  else {rank='🐢 استمر في التدريب!';icon='🌱';}
+  $('#rank').textContent=rank; $('#overIcon').textContent=icon;
+  $('#bestStart').textContent = best?`🏅 أفضل نتيجة: ${best}`:'';
+  show('over');
+}
+
+/* ---------------- Events ---------------- */
+$('#diff').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return; S.click();
+  document.querySelectorAll('#diff button').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); diff=+b.dataset.d;
+});
+$('#btnStart').addEventListener('click',()=>{ac();startGame();});
+$('#btnAgain').addEventListener('click',()=>{S.click();startGame();});
+$('#btnMenu').addEventListener('click',()=>{S.click();show('start');});
+$('#ansPred').addEventListener('click',()=>boolAnswer(true));
+$('#ansHerb').addEventListener('click',()=>boolAnswer(false));
+$('#btnNext').addEventListener('click',()=>{S.click();proceed();});
+document.addEventListener('keydown',e=>{
+  if(!$('#game').classList.contains('active'))return;
+  if($('#feedback').classList.contains('show')){ if(e.key==='Enter'||e.key===' ')proceed(); return; }
+  if(current.type===0){ if(e.key==='1'||e.key==='ArrowRight')boolAnswer(true); if(e.key==='2'||e.key==='ArrowLeft')boolAnswer(false); }
+  else{ const i=parseInt(e.key)-1; if(i>=0&&i<4){ const t=document.querySelectorAll('.tile')[i]; if(t)t.click(); } }
+});
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&timerId){ stopTimer(); } else if(!document.hidden&&$('#game').classList.contains('active')&&!answered&&!timerId){ startTimerResume(); } });
+function startTimerResume(){
+  const fill=$('#timerFill');
+  timerId=setInterval(()=>{
+    remaining-=0.05; fill.style.width=Math.max(0,remaining/timeLimit*100)+'%';
+    if(remaining<=2)fill.classList.add('warn');
+    if(remaining<=0){stopTimer();timeOut();}
+  },50);
+}
+
+/* background leaves */
+(function(){
+  const leaves=['🍃','🌿','🍀','🌱','🐾'];
+  for(let i=0;i<12;i++){
+    const l=document.createElement('div'); l.className='bg-leaf'; l.textContent=rnd(leaves);
+    l.style.left=Math.random()*100+'vw'; l.style.animationDuration=(14+Math.random()*16)+'s'; l.style.animationDelay=(-Math.random()*20)+'s';
+    l.style.fontSize=(1.5+Math.random()*2)+'rem'; document.body.appendChild(l);
+  }
+})();
+</script>
+</body>
+</html>
